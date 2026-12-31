@@ -84,9 +84,11 @@ pub fn gen_quad_heightmap<F: Fn(f32) -> bool>(
     info!("Building initial quadtree");
     let quadtree_build_start = Instant::now();
     let (width, height) = heightmap.size();
-    let area = width * height;
     let mut quad = TileGrid::new(heightmap, colormap)?;
     let quadtree_build_duration = quadtree_build_start.elapsed();
+    // What the map would cost with no optimization at all, filler bricks of
+    // tall columns included, so the report below compares bricks to bricks.
+    let unoptimized = quad.brick_count(&options);
     info!(
         "Built quadtree in {:.2}s",
         quadtree_build_duration.as_secs_f64()
@@ -147,13 +149,7 @@ pub fn gen_quad_heightmap<F: Fn(f32) -> bool>(
     let bricks = quad.into_bricks(options, width, height);
     let brick_convert_duration = brick_convert_start.elapsed();
     let brick_count = bricks.len();
-    info!(
-        "Reduced {} to {} ({}%; -{} bricks)",
-        area,
-        brick_count,
-        (100. - brick_count as f64 / area as f64 * 100.).floor(),
-        area as i32 - brick_count as i32,
-    );
+    info!("{}", reduction_message(unoptimized, brick_count));
     info!(
         "Converted to bricks in {:.2}s",
         brick_convert_duration.as_secs_f64()
@@ -383,4 +379,58 @@ pub fn gen_greedy_heightmap<F: Fn(f32) -> bool>(
 
     progress!(1.0);
     Ok(all_bricks)
+}
+
+/// The line that reports what the optimization saved, from the brick count
+/// of the unoptimized map and the brick count of the result.
+fn reduction_message(before: usize, after: usize) -> String {
+    let saved = before as i64 - after as i64;
+    let percent = if before == 0 {
+        0.
+    } else {
+        (saved as f64 / before as f64 * 100.).floor()
+    };
+    let sign = match saved {
+        s if s > 0 => "-",
+        s if s < 0 => "+",
+        _ => "",
+    };
+    format!(
+        "Reduced {} to {} bricks ({}%; {}{} bricks)",
+        before,
+        after,
+        percent,
+        sign,
+        saved.unsigned_abs()
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reduction_message;
+
+    #[test]
+    fn reduction_message_reports_savings() {
+        assert_eq!(
+            reduction_message(1000, 250),
+            "Reduced 1000 to 250 bricks (75%; -750 bricks)"
+        );
+    }
+
+    #[test]
+    fn reduction_message_has_one_sign_when_count_grows() {
+        // #6: the old line printed "--6239347 bricks" here.
+        assert_eq!(
+            reduction_message(100, 150),
+            "Reduced 100 to 150 bricks (-50%; +50 bricks)"
+        );
+    }
+
+    #[test]
+    fn reduction_message_of_an_empty_map() {
+        assert_eq!(
+            reduction_message(0, 0),
+            "Reduced 0 to 0 bricks (0%; 0 bricks)"
+        );
+    }
 }

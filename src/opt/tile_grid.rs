@@ -248,6 +248,55 @@ impl<'a> TileGrid<'a> {
         lowest
     }
 
+    /// The column of bricks a tile stands for: the `z` of its top, its total
+    /// height in brick units, and its colour. `None` when the tile is culled.
+    fn column(&self, x: u32, y: u32, c: Cell, options: &GenOptions) -> Option<(i32, i32, [u8; 4])> {
+        let (t_height, t_color) = self.pixel(x, y);
+        if options.cull.is_on() && (t_height == 0 || t_color[3] == 0) {
+            return None;
+        }
+
+        let mut z = (options.scale * t_height) as i32;
+
+        // determine the height of this brick (difference of self and smallest neighbor)
+        let raw_height = max(
+            t_height as i32 - self.min_neighbor(x, y, c, t_height).unwrap_or(0) as i32 + 1,
+            2,
+        );
+        let mut desired_height = max(raw_height * options.scale as i32 / 2, 2);
+
+        // snap bricks to grid
+        if options.snap {
+            z += 4 - z % 4;
+            desired_height += 4 - desired_height % 4;
+        }
+
+        Some((z, desired_height, t_color))
+    }
+
+    /// How many bricks `into_bricks` would make from the grid as it stands,
+    /// without making them. On a fresh grid this is the brick count of the
+    /// unoptimized map: one brick per pixel that is not culled, plus the
+    /// extra bricks of every column taller than one brick can be.
+    pub fn brick_count(&self, options: &GenOptions) -> usize {
+        let mut count = 0;
+        for x in 0..self.width {
+            for y in 0..self.height {
+                let c = self.cell(x, y);
+                if c.is_merged() {
+                    continue;
+                }
+                if let Some((_, mut desired_height, _)) = self.column(x, y, c, options) {
+                    while desired_height > 0 {
+                        desired_height -= stack_brick_height(desired_height, options) as i32;
+                        count += 1;
+                    }
+                }
+            }
+        }
+        count
+    }
+
     /// Convert the grid into bricks. One tile becomes one brick, or a stack
     /// when the column is taller than one brick can be.
     pub fn into_bricks(&self, options: GenOptions, width: u32, height: u32) -> Vec<Brick> {
@@ -263,34 +312,15 @@ impl<'a> TileGrid<'a> {
                 if c.is_merged() {
                     continue;
                 }
-                let (t_height, t_color) = self.pixel(x, y);
-                if options.cull.is_on() && (t_height == 0 || t_color[3] == 0) {
+                let Some((mut z, mut desired_height, t_color)) = self.column(x, y, c, &options)
+                else {
                     continue;
-                }
-
-                let mut z = (options.scale * t_height) as i32;
-
-                // determine the height of this brick (difference of self and smallest neighbor)
-                let raw_height = max(
-                    t_height as i32 - self.min_neighbor(x, y, c, t_height).unwrap_or(0) as i32 + 1,
-                    2,
-                );
-                let mut desired_height = max(raw_height * options.scale as i32 / 2, 2);
-
-                // snap bricks to grid
-                if options.snap {
-                    z += 4 - z % 4;
-                    desired_height += 4 - desired_height % 4;
-                }
+                };
 
                 // until we've made enough bricks to fill the height
                 // add a brick with a max height of 250
                 while desired_height > 0 {
-                    // pick height for this brick
-                    let brick_height =
-                        min(max(desired_height, if options.stud { 5 } else { 2 }), 250) as u16;
-                    let brick_height =
-                        brick_height + brick_height % (if options.stud { 5 } else { 2 });
+                    let brick_height = stack_brick_height(desired_height, &options);
 
                     bricks.push(Brick {
                         asset: BrickType::Procedural {
@@ -341,5 +371,90 @@ impl<'a> TileGrid<'a> {
         }
 
         bricks
+    }
+}
+
+/// The height of the next brick in a column that still needs
+/// `desired_height` units: at most 250, and at least one plate (or one stud
+/// brick with `--stud`).
+fn stack_brick_height(desired_height: i32, options: &GenOptions) -> u16 {
+    let step = if options.stud { 5 } else { 2 };
+    let brick_height = min(max(desired_height, step), 250) as u16;
+    brick_height + brick_height % step as u16
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use brdb::assets::bricks::PB_DEFAULT_BRICK;
+
+    /// Tall spikes on a flat floor: every other column needs a stack.
+    struct Spikes(u32, u32);
+    impl Heightmap for Spikes {
+        fn at(&self, x: u32, y: u32) -> u32 {
+            if (x + y) % 2 == 0 { 255 } else { 0 }
+        }
+        fn size(&self) -> (u32, u32) {
+            (self.0, self.1)
+        }
+    }
+
+    /// Transparent on the left half, opaque on the right.
+    struct HalfClear(u32, u32);
+    impl Colormap for HalfClear {
+        fn at(&self, x: u32, _y: u32) -> [u8; 4] {
+            [128, 128, 128, if x < self.0 / 2 { 0 } else { 255 }]
+        }
+        fn size(&self) -> (u32, u32) {
+            (self.0, self.1)
+        }
+    }
+
+    fn gen_options(cull: CullMode, scale: u32) -> GenOptions {
+        GenOptions {
+            size: 1,
+            scale,
+            asset: PB_DEFAULT_BRICK,
+            cull,
+            micro: false,
+            stud: false,
+            snap: false,
+            img: false,
+            glow: false,
+            hdmap: false,
+            nocollide: false,
+            quadtree: true,
+            greedy: false,
+            surface: SurfaceMode::Blocks,
+        }
+    }
+
+    #[test]
+    fn brick_count_matches_into_bricks() {
+        let (hm, cm) = (Spikes(16, 16), HalfClear(16, 16));
+        for cull in [CullMode::Off, CullMode::Holes] {
+            for scale in [1, 4, 40] {
+                let options = gen_options(cull, scale);
+                let mut grid = TileGrid::new(&hm, &cm).unwrap();
+                assert_eq!(
+                    grid.brick_count(&options),
+                    grid.into_bricks(gen_options(cull, scale), 16, 16).len()
+                );
+                while grid.line_optimize(1) > 0 {}
+                assert_eq!(
+                    grid.brick_count(&options),
+                    grid.into_bricks(gen_options(cull, scale), 16, 16).len()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn brick_count_includes_filler_bricks() {
+        // #6: a column taller than one brick is a stack, so the unoptimized
+        // map has more bricks than pixels.
+        let (hm, cm) = (Spikes(8, 8), HalfClear(8, 8));
+        let grid = TileGrid::new(&hm, &cm).unwrap();
+        assert!(grid.brick_count(&gen_options(CullMode::Off, 40)) > 8 * 8);
     }
 }
