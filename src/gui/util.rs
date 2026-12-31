@@ -601,7 +601,7 @@ pub fn deliver_world_unless_cancelled(
 
 /// Trigger a browser download of the given bytes.
 #[cfg(target_arch = "wasm32")]
-fn download_bytes(name: &str, data: &[u8]) -> Result<(), String> {
+pub fn download_bytes(name: &str, data: &[u8]) -> Result<(), String> {
     use wasm_bindgen::JsCast;
     let err = |e: wasm_bindgen::JsValue| format!("download failed: {e:?}");
 

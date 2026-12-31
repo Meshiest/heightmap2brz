@@ -1,7 +1,10 @@
 use super::logger;
 use crate::gui::audio::AudioApp;
+use crate::gui::blockland::BlocklandApp;
+use crate::gui::gltf::GltfApp;
 use crate::gui::heightmap::HeightmapApp;
 use crate::gui::midi::MidiApp;
+use crate::gui::terrain::TerrainApp;
 use crate::gui::text::TextApp;
 use crate::gui::theme::{self, icons, widgets};
 use crate::gui::video::VideoApp;
@@ -32,10 +35,13 @@ pub struct BrzApp {
 
     shared: SharedOptions,
     heightmap: HeightmapApp,
+    terrain: TerrainApp,
     text: TextApp,
     video: VideoApp,
     audio: AudioApp,
     midi: MidiApp,
+    blockland: BlocklandApp,
+    gltf: GltfApp,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -43,9 +49,12 @@ enum Menu {
     Image,
     Text,
     Heightmap,
+    Terrain,
     Video,
     Audio,
     Midi,
+    Blockland,
+    Gltf,
 }
 
 impl AsRef<str> for Menu {
@@ -54,22 +63,28 @@ impl AsRef<str> for Menu {
             Menu::Image => "Image2Brick",
             Menu::Text => "Image2Text",
             Menu::Heightmap => "Heightmap",
+            Menu::Terrain => "Heightmap2Terrain",
             Menu::Video => "Video2Brick",
             Menu::Audio => "Audio2Brick",
             Menu::Midi => "MIDI2Brick",
+            Menu::Blockland => "BLMap2Terrain",
+            Menu::Gltf => "glTF2Terrain",
         }
     }
 }
 
 impl Menu {
     /// Every tool, in the order the homepage grid presents them.
-    const ALL: [Menu; 6] = [
+    const ALL: [Menu; 9] = [
         Menu::Image,
         Menu::Heightmap,
+        Menu::Terrain,
         Menu::Text,
         Menu::Video,
         Menu::Audio,
         Menu::Midi,
+        Menu::Blockland,
+        Menu::Gltf,
     ];
 
     /// The Font Awesome glyph for this tool, shown on its homepage card and in
@@ -79,9 +94,12 @@ impl Menu {
             Menu::Image => icons::IMAGE,
             Menu::Text => icons::FONT,
             Menu::Heightmap => icons::MOUNTAIN,
+            Menu::Terrain => icons::MOUNTAIN_SUN,
             Menu::Video => icons::FILM,
             Menu::Audio => icons::WAVE_SQUARE,
             Menu::Midi => icons::MUSIC,
+            Menu::Blockland => icons::MAP,
+            Menu::Gltf => icons::CUBE,
         }
     }
 
@@ -90,10 +108,13 @@ impl Menu {
         match self {
             Menu::Image => Color32::from_rgb(0x00, 0x9b, 0xee),     // blue
             Menu::Heightmap => Color32::from_rgb(0x5d, 0xa9, 0x3d), // green
+            Menu::Terrain => Color32::from_rgb(0xa0, 0x6b, 0x3c),   // brown
             Menu::Text => Color32::from_rgb(0xff, 0xa1, 0x0b),      // orange
             Menu::Video => Color32::from_rgb(0xe0, 0x2d, 0x2d),     // red
             Menu::Audio => Color32::from_rgb(0x9b, 0x5d, 0xe5),     // purple
             Menu::Midi => Color32::from_rgb(0x00, 0xbf, 0xa6),      // teal
+            Menu::Blockland => Color32::from_rgb(0xe8, 0x4a, 0x8f), // pink
+            Menu::Gltf => Color32::from_rgb(0xc9, 0x7b, 0x3a),      // copper
         }
     }
 
@@ -106,6 +127,9 @@ impl Menu {
             Menu::Heightmap => {
                 "Select a heightmap and colormap to generate optimized brick terrain."
             }
+            Menu::Terrain => {
+                "Turn a heightmap into a world of terrain, which can repeat without end."
+            }
             Menu::Video => {
                 "Convert an animated image or frame sequence into animated display bricks."
             }
@@ -115,6 +139,10 @@ impl Menu {
             Menu::Midi => {
                 "Turn a MIDI file into pitched speaker bricks, one synth tone per instrument."
             }
+            Menu::Blockland => {
+                "Turn a Blockland map add-on into a world of terrain."
+            }
+            Menu::Gltf => "Turn a 3D model into terrain.",
         }
     }
 }
@@ -127,10 +155,13 @@ impl Default for BrzApp {
             always_on_top: false,
             shared: SharedOptions::default(),
             heightmap: HeightmapApp::default(),
+            terrain: TerrainApp::default(),
             text: TextApp::default(),
             video: VideoApp::default(),
             audio: AudioApp::default(),
             midi: MidiApp::default(),
+            blockland: BlocklandApp::default(),
+            gltf: GltfApp::default(),
         }
     }
 }
@@ -195,7 +226,7 @@ impl BrzApp {
     /// link and the always-on-top toggle.
     fn draw_header(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            ui.heading("brz tools");
+            ui.heading("brtools");
             ui.label(format!("v{}", env!("CARGO_PKG_VERSION")));
             // Native only: a browser tab has no window level, so the toggle is
             // hidden on wasm (and the field it drives does not exist there).
@@ -217,7 +248,7 @@ impl BrzApp {
             format!("{}  brickadia-community/heightmap2brz", icons::UP_RIGHT_FROM_SQUARE),
             "https://github.com/brickadia-community/heightmap2brz",
         );
-        ui.label("Convert images, heightmaps, video, audio, and MIDI into Brickadia save files.");
+        ui.label("Convert images, heightmaps, video, audio, MIDI, Blockland maps, and 3D models into Brickadia save files.");
         egui::warn_if_debug_build(ui);
     }
 
@@ -312,10 +343,13 @@ impl BrzApp {
         match menu {
             Menu::Image => self.heightmap.draw(ui, &mut self.shared, true),
             Menu::Heightmap => self.heightmap.draw(ui, &mut self.shared, false),
+            Menu::Terrain => self.terrain.draw(ui),
             Menu::Text => self.text.draw(ui, &mut self.shared),
             Menu::Video => self.video.draw(ui, &mut self.shared),
             Menu::Audio => self.audio.draw(ui, &mut self.shared),
             Menu::Midi => self.midi.draw(ui, &mut self.shared),
+            Menu::Blockland => self.blockland.draw(ui),
+            Menu::Gltf => self.gltf.draw(ui),
         }
     }
 
@@ -325,10 +359,13 @@ impl BrzApp {
         match menu {
             Menu::Image => self.heightmap.draw_footer(ui, ctx, &mut self.shared, true),
             Menu::Heightmap => self.heightmap.draw_footer(ui, ctx, &mut self.shared, false),
+            Menu::Terrain => self.terrain.draw_footer(ui),
             Menu::Text => self.text.draw_footer(ui, &mut self.shared),
             Menu::Video => self.video.draw_footer(ui, &mut self.shared),
             Menu::Audio => self.audio.draw_footer(ui, &mut self.shared),
             Menu::Midi => self.midi.draw_footer(ui, &mut self.shared),
+            Menu::Blockland => self.blockland.draw_footer(ui),
+            Menu::Gltf => self.gltf.draw_footer(ui),
         }
     }
 }

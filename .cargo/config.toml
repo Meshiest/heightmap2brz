@@ -1,0 +1,4 @@
+# The GUI's rustc command is longer than Windows allows. Cargo gets around that
+# and sccache doesn't, so it is off here.
+[build]
+rustc-wrapper = ""

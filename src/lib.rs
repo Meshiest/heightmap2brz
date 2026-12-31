@@ -1,11 +1,17 @@
 pub mod anim;
 pub mod audio;
+#[cfg(feature = "blmap")]
+pub mod blmap;
+#[cfg(feature = "gltf2terrain")]
+pub mod gltf;
 pub mod map;
 pub mod midi;
 pub mod opt;
 pub mod prefab;
 pub mod progress;
 pub mod subs;
+#[cfg(feature = "terrain")]
+pub mod terrain;
 pub mod text;
 pub mod util;
 pub mod graph;

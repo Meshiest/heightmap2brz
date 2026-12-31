@@ -24,10 +24,13 @@ pub const CIRCLE_XMARK: &str = "\u{f057}"; // fa-circle-xmark
 pub const ARROW_LEFT: &str = "\u{f060}"; // fa-arrow-left — back
 pub const IMAGE: &str = "\u{f03e}"; // fa-image
 pub const MOUNTAIN: &str = "\u{f6fc}"; // fa-mountain — heightmap
+pub const MOUNTAIN_SUN: &str = "\u{e52f}"; // fa-mountain-sun, for terrain
 pub const FONT: &str = "\u{f031}"; // fa-font — text
 pub const FILM: &str = "\u{f008}"; // fa-film — video
 pub const WAVE_SQUARE: &str = "\u{f83e}"; // fa-wave-square — audio
 pub const MUSIC: &str = "\u{f001}"; // fa-music — midi
+pub const MAP: &str = "\u{f279}"; // fa-map, for blockland maps
+pub const CUBE: &str = "\u{f1b2}"; // fa-cube, for 3D models
 pub const PLAY: &str = "\u{f04b}"; // fa-play — preview
 pub const STOP: &str = "\u{f04d}"; // fa-stop
 pub const FOLDER_OPEN: &str = "\u{f07c}"; // fa-folder-open — pick file
@@ -53,6 +56,9 @@ pub const ALL: &[(&str, &str)] = &[
     ("arrow-left", ARROW_LEFT),
     ("image", IMAGE),
     ("mountain", MOUNTAIN),
+    ("map", MAP),
+    ("mountain-sun", MOUNTAIN_SUN),
+    ("cube", CUBE),
     ("font", FONT),
     ("film", FILM),
     ("wave-square", WAVE_SQUARE),

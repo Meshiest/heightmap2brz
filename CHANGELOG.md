@@ -7,6 +7,15 @@ release body, so **the heading is the release title**: write it as
 version this file does not mention.
 
 
+## 0.22.0 - Terrain Worlds
+
+Three new tools that make terrain worlds (`.brdb`), and the app is now called
+**brtools**.
+
+- **BLMap2Terrain:** converts Blockland map add-ons.
+- **Heightmap2Terrain:** converts heightmaps, and can loop them.
+- **glTF2Terrain:** converts 3D models.
+
 ## 0.21.1 - Prefab Thumbnails
 
 - Image and heightmap saves embed the source image as the prefab thumbnail,

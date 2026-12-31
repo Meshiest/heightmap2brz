@@ -1,6 +1,6 @@
 [package]
 name = "heightmap"
-version = "0.21.1"
+version = "0.22.0"
 authors = ["Isaac <gpg@reheatedcake.io>"]
 edition = "2024"
 license = "MIT"
@@ -57,10 +57,29 @@ symphonia = { version = "0.5", default-features = false, features = [
   "pcm",
 ] }
 
+# Runs on the calling thread where there are no others, as on wasm.
+rayon = "1.11.0"
+# blmap: Blockland's interior and terrain readers (std only), and the
+# add-on zips they come in.
+torque-maps = { git = "https://github.com/Meshiest/torque-rs", rev = "fc4e9306e7b82c5defc4a483bf0a55d464f17560", optional = true }
+torque-shapes = { git = "https://github.com/Meshiest/torque-rs", rev = "fc4e9306e7b82c5defc4a483bf0a55d464f17560", optional = true }
+torque-mapcore = { git = "https://github.com/Meshiest/torque-rs", rev = "fc4e9306e7b82c5defc4a483bf0a55d464f17560", optional = true }
+zip = { version = "4.6", optional = true, default-features = false, features = ["deflate"] }
+# gltf2terrain: the types of a glTF file, from the gltf crate's project. The rest
+# of that crate panics on some broken files, and reads files outside the
+# model's folder.
+gltf-json = { version = "1.4.1", optional = true, features = [
+  "names",
+  "extensions",
+  "allow_empty_texture",
+  "KHR_texture_transform",
+  "KHR_materials_pbrSpecularGlossiness",
+] }
+base64 = { version = "0.22", optional = true }
+
 # native: full brdb (brz + sqlite-backed brdb), CLI deps, sync dialogs
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-brdb = "1.0.1"
-rayon = "1.11.0"
+brdb = "1.2.0"
 poll-promise = { version = "0.2.0", optional = true }
 clap = "2.33.0"
 env_logger = "0.10.0"
@@ -80,8 +99,9 @@ rodio = { version = "0.20", optional = true, default-features = false }
 # baked into the crate, so an older brdb here silently drops component fields
 # the native one writes (WidthScale, added in 0.10, is the one that caught it).
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-brdb = { version = "1.0.1", default-features = false, features = [
+brdb = { version = "1.2.0", default-features = false, features = [
   "brz",
+  # also turns brdb on: a world is written in memory and then downloaded
   "wasm",
 ] }
 poll-promise = { version = "0.2.0", features = ["web"], optional = true }
@@ -122,7 +142,19 @@ gui = [
   "js-sys",
   "dirs",
   "rodio",
+  "blmap",
+  "terrain",
+  "gltf2terrain",
 ]
+# Blockland maps: the blmap2terrain binary and the tool in the GUI. The torque
+# crates need Rust 1.99, which is newer than the rest of the crate needs.
+blmap = ["terrain", "dep:torque-maps", "dep:torque-mapcore", "dep:torque-shapes", "dep:zip"]
+# Terrain scripts and palette, and the heightmap2terrain binary and tool. Pulls
+# in no more crates.
+terrain = []
+# glTF models: the gltf2terrain binary and the tool in the GUI. It writes voxels
+# with blmap's code.
+gltf2terrain = ["blmap", "dep:gltf-json", "dep:base64"]
 egui = ["dep:egui"]
 dirs = ["dep:dirs"]
 rodio = ["dep:rodio"]
@@ -137,6 +169,21 @@ js-sys = ["dep:js-sys"]
 name = "heightmap_gui"
 path = "src/gui_main.rs"
 required-features = ["gui"]
+
+[[bin]]
+name = "blmap2terrain"
+path = "src/blmap2terrain.rs"
+required-features = ["blmap"]
+
+[[bin]]
+name = "heightmap2terrain"
+path = "src/heightmap2terrain.rs"
+required-features = ["terrain"]
+
+[[bin]]
+name = "gltf2terrain"
+path = "src/gltf2terrain.rs"
+required-features = ["gltf2terrain"]
 
 # The text-mode spike (examples/text_probe.rs) carries its own unit tests for
 # the fixed band layout. Examples are compiled but not test-harnessed by

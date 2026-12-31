@@ -1,7 +1,6 @@
 //! Prefab metadata in the shape that the game writes.
 
-use crate::anim::layout::rotated_half;
-use brdb::{Brick, IntVector, Position, PrefabIntVec3, PrefabJson, World};
+use brdb::{Brick, Position, PrefabIntVec3, PrefabJson, World};
 
 /// Mark a world as a prefab, with the bounds in the shape the game writes.
 ///
@@ -32,25 +31,11 @@ pub fn make_prefab(world: &mut World) {
 }
 
 /// The bounds of `bricks`, with the direction and rotation of each brick
-/// applied. `Brick::local_bounds` does not apply them, so a ramp turned 90
-/// degrees gets the wrong x and y extents.
+/// applied.
 fn oriented_bounds(bricks: &[Brick]) -> Option<(Position, Position)> {
     bricks
         .iter()
-        .map(|b| {
-            let (lo, hi) = b.local_bounds();
-            let authored = IntVector {
-                x: (hi.x - lo.x) / 2,
-                y: (hi.y - lo.y) / 2,
-                z: (hi.z - lo.z) / 2,
-            };
-            let h = rotated_half(authored, b.direction, b.rotation);
-            let p = b.position;
-            (
-                Position::new(p.x - h.x, p.y - h.y, p.z - h.z),
-                Position::new(p.x + h.x, p.y + h.y, p.z + h.z),
-            )
-        })
+        .map(Brick::local_bounds)
         .reduce(|(amin, amax), (bmin, bmax)| {
             (
                 Position::new(amin.x.min(bmin.x), amin.y.min(bmin.y), amin.z.min(bmin.z)),

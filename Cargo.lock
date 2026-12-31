@@ -634,9 +634,9 @@ dependencies = [
 
 [[package]]
 name = "brdb"
-version = "1.0.1"
+version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7858d6dce230689554beba914414f9c8f370222d98095753009bd1ebe35ff7ab"
+checksum = "0ded3ccebcc3c21b7633bfab6b6e3fa7bdc4202e7d9c78a24aaff64984b8b605"
 dependencies = [
  "blake3",
  "indexmap",
@@ -1739,6 +1739,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "gltf-derive"
+version = "1.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "14070e711538afba5d6c807edb74bcb84e5dbb9211a3bf5dea0dfab5b24f4c51"
+dependencies = [
+ "inflections",
+ "proc-macro2",
+ "quote",
+ "syn",
+]
+
+[[package]]
+name = "gltf-json"
+version = "1.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e6176f9d60a7eab0a877e8e96548605dedbde9190a7ae1e80bbcc1c9af03ab14"
+dependencies = [
+ "gltf-derive",
+ "serde",
+ "serde_derive",
+ "serde_json",
+]
+
+[[package]]
 name = "glutin"
 version = "0.32.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1886,8 +1910,9 @@ dependencies = [
 
 [[package]]
 name = "heightmap"
-version = "0.21.1"
+version = "0.22.0"
 dependencies = [
+ "base64",
  "brdb",
  "clap",
  "clipboard-win",
@@ -1897,6 +1922,7 @@ dependencies = [
  "egui_extras",
  "env_logger",
  "ffmpeg-sidecar",
+ "gltf-json",
  "image",
  "indicatif",
  "js-sys",
@@ -1912,9 +1938,13 @@ dependencies = [
  "rust_h264",
  "rustfft",
  "symphonia",
+ "torque-mapcore",
+ "torque-maps",
+ "torque-shapes",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "zip",
 ]
 
 [[package]]
@@ -2128,6 +2158,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "inflections"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a257582fdcde896fd96463bf2d40eefea0580021c0712a0e2b028b60b47a837a"
+
+[[package]]
 name = "is-terminal"
 version = "0.4.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2295,9 +2331,9 @@ dependencies = [
 
 [[package]]
 name = "libm"
-version = "0.2.15"
+version = "0.2.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9fbbcab51052fe104eb5e5d351cf728d30a5be1fe14d9be8a3b097481fb97de"
+checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "libredox"
@@ -4309,6 +4345,45 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4cf893c33be71572e0e9aa6dd15e6677937abd686b066eac3f8cd3531688a627"
 dependencies = [
  "winnow",
+]
+
+[[package]]
+name = "torque-bytes"
+version = "0.1.0"
+source = "git+https://github.com/Meshiest/torque-rs?rev=fc4e9306e7b82c5defc4a483bf0a55d464f17560#fc4e9306e7b82c5defc4a483bf0a55d464f17560"
+
+[[package]]
+name = "torque-mapcore"
+version = "0.1.0"
+source = "git+https://github.com/Meshiest/torque-rs?rev=fc4e9306e7b82c5defc4a483bf0a55d464f17560#fc4e9306e7b82c5defc4a483bf0a55d464f17560"
+dependencies = [
+ "torque-bytes",
+]
+
+[[package]]
+name = "torque-maps"
+version = "0.1.0"
+source = "git+https://github.com/Meshiest/torque-rs?rev=fc4e9306e7b82c5defc4a483bf0a55d464f17560#fc4e9306e7b82c5defc4a483bf0a55d464f17560"
+dependencies = [
+ "torque-bytes",
+ "torque-mapcore",
+]
+
+[[package]]
+name = "torque-scene"
+version = "0.1.0"
+source = "git+https://github.com/Meshiest/torque-rs?rev=fc4e9306e7b82c5defc4a483bf0a55d464f17560#fc4e9306e7b82c5defc4a483bf0a55d464f17560"
+dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "torque-shapes"
+version = "0.1.0"
+source = "git+https://github.com/Meshiest/torque-rs?rev=fc4e9306e7b82c5defc4a483bf0a55d464f17560#fc4e9306e7b82c5defc4a483bf0a55d464f17560"
+dependencies = [
+ "torque-bytes",
+ "torque-scene",
 ]
 
 [[package]]

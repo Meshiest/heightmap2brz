@@ -27,6 +27,14 @@ sandbox:
 text input output="out.brz":
     cargo run --bin heightmap -- "{{input}}" --text -o "{{output}}"
 
+# Convert a heightmap to a world of terrain, e.g. `just terrain hills.png --loop`
+terrain input *flags:
+    cargo run --release --no-default-features --features terrain --bin heightmap2terrain -- "{{input}}" {{flags}}
+
+# Convert a glTF model (.glb, or .gltf with its files) to a world of terrain
+gltf input output="out.brdb" *args:
+    cargo run --release --no-default-features --features gltf2terrain --bin gltf2terrain -- "{{input}}" -o "{{output}}" {{args}}
+
 # Release builds of both binaries, exactly as CI builds them
 dist:
     # --no-default-features drops `gui` (eframe/rfd/rodio), so the CLI needs

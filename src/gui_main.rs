@@ -9,7 +9,7 @@ fn main() -> Result<(), eframe::Error> {
     logger::init().unwrap();
 
     eframe::run_native(
-        "brztools",
+        "brtools",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
                 .with_decorations(true)

@@ -15,7 +15,7 @@ midi2brick - with a native, Brickadia-themed GUI and a WebAssembly build.
 ### Modes
 
 The input file plus one mode flag decide what gets built. Everything else tunes
-the chosen pipeline.
+the chosen pipeline. 3D models have [a program of their own](#3d-models-to-terrain).
 
 | Mode | Selected by | Builds |
 | --- | --- | --- |
@@ -109,6 +109,37 @@ heightmap example_maps/stacked_1.png example_maps/stacked_2.png example_maps/sta
 
 To make HD heightmaps for `--hdmap`, use
 [Kmschr's GeoTIFF2Heightmap tool](https://github.com/Kmschr/GeoTIFF2Heightmap).
+
+### Heightmaps as terrain
+
+`heightmap2terrain` (Heightmap2Terrain in the GUI) makes a world out of
+Brickadia's own terrain instead of bricks. It takes the same images:
+
+```
+heightmap2terrain heightmap.png -c colormap.png -o hills.brdb
+heightmap2terrain heightmap.png --loop --water 200 -o endless.brdb
+```
+
+| Flag | Default | |
+| --- | --- | --- |
+| `-s`, `--size` | 160 | world units from one pixel to the next; 10 are a stud, and a voxel is 32 |
+| `-v`, `--vertical` | 16 (1 with `--hdmap`) | world units for each step of a pixel's value |
+| `-c`, `--colormap` | by height and slope | colors, in any size; the ground gets the closest of the game's 96 |
+| `--loop` | off | repeat without end; otherwise the ground ends at the image's edge |
+| `--edges` | `mirror` | how repeats join, see below |
+| `--water` | none | height of the sea; black is at 0 |
+| `--preview` | | also draw the world to a PNG |
+
+- `mirror` turns every other repeat around. It fits any image without a seam,
+  and repeats after twice its size.
+- `blend` fades `--blend` percent of each side (12.5) into the opposite one.
+- `plain` changes nothing. Use it for images that are made to tile: others get
+  a cliff at the seam.
+
+Terrain holds 256 by 256 squares, or as many in another shape, such as 512 by
+128. A larger image is made smaller first: the ground keeps its size, with less
+detail. Worlds are always `.brdb` and go in Brickadia's `Saved/Worlds` folder.
+A loaded world can't be overwritten, so give each one a new name.
 
 ### Smooth surfaces
 
@@ -330,9 +361,41 @@ feature).
 heightmap song.mid --midi --synth triangle -o song.brz
 ```
 
+### 3D models to terrain
+
+`gltf2terrain` turns a glTF 2.0 model or scene into a world of terrain,
+which can be dug and painted in the game. It reads a `.glb`, or a
+`.gltf` with its files beside it, and writes a `.brdb` for Brickadia's
+`Saved/Worlds` folder.
+
+```
+just gltf fox.glb fox.brdb
+gltf2terrain fox.glb -o fox.brdb --fit 800 --preview fox.png
+```
+
+A voxel is 3.2 studs wide, so the model is made 400 studs (125 voxels) long by
+default. `--fit <studs>` sets its longest side, `--height <studs>` its height,
+and `--scale <studs>` the studs for each meter. A larger one keeps more detail.
+
+- `--fill auto|solid|shell`: closed parts are solid and the others are thin
+  walls. `solid` fills parts with gaps too, and `shell` fills nothing.
+- `--thickness <voxels>`: the least thickness of a wall. The default is 1.1 up to
+  400 studs and rises to 3 at 1600, because thin walls get holes when they are
+  seen from far away.
+- `--look smooth|steps|studs`: how the surface is built.
+- `--ground <RRGGBB>|none`, `--no-spawn`, `--keep-position`: the world around
+  the model. By default it stands on flat ground with a spawn point in front.
+- `--check` reports how far the voxels are from the model.
+
+Colors come from the base color, its texture, and the vertex colors. See-through
+parts of a texture are left out, and glass becomes opaque. Skinned and morphed
+models have the pose that the file stores, and animations are not used. Draco
+and meshopt compression, KTX2 images, points, and lines are not supported: they
+are left out with a message.
+
 ### GUI
 
 `cargo build --bin heightmap_gui --features gui` builds the Brickadia-themed
 desktop app, with a pane for each mode (Image/Heightmap, Image2Text,
-Video2Brick, Audio2Brick, MIDI2Brick) including a non-blocking, scrubbable
+Video2Brick, Audio2Brick, MIDI2Brick, glTF2Terrain) including a non-blocking, scrubbable
 MIDI preview. The same app builds to WebAssembly and runs in the browser.

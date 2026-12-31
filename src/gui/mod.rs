@@ -1,10 +1,13 @@
 pub mod app;
 pub mod audio;
+pub mod blockland;
+pub mod gltf;
 pub mod logger;
 pub use app::*;
 pub mod heightmap;
 pub mod midi;
 pub mod midi_preview;
+pub mod terrain;
 pub mod text;
 pub mod theme;
 pub mod util;
