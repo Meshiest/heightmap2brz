@@ -7,6 +7,13 @@ release body, so **the heading is the release title**: write it as
 version this file does not mention.
 
 
+## 0.22.1 - Brick Savings Fix
+
+- Fixed: the line that says how many bricks the optimizer saved compared
+  against the pixel count, so tall maps showed a negative saving, as in
+  "--6239347 bricks". It now compares against the bricks the map would have
+  without optimizing.
+
 ## 0.22.0 - Terrain Worlds
 
 Three new tools that make terrain worlds (`.brdb`), and the app is now called
