@@ -399,6 +399,18 @@ mod tests {
         }
     }
 
+    /// Flat stripes four pixels wide: the quad and the line passes both have
+    /// tiles to merge, and two of three stripes need a stack.
+    struct Stripes(u32, u32);
+    impl Heightmap for Stripes {
+        fn at(&self, x: u32, _y: u32) -> u32 {
+            [0, 255, 90][(x / 4 % 3) as usize]
+        }
+        fn size(&self) -> (u32, u32) {
+            (self.0, self.1)
+        }
+    }
+
     /// Transparent on the left half, opaque on the right.
     struct HalfClear(u32, u32);
     impl Colormap for HalfClear {
@@ -431,20 +443,29 @@ mod tests {
 
     #[test]
     fn brick_count_matches_into_bricks() {
-        let (hm, cm) = (Spikes(16, 16), HalfClear(16, 16));
+        let (hm, cm) = (Stripes(16, 16), HalfClear(16, 16));
         for cull in [CullMode::Off, CullMode::Holes] {
             for scale in [1, 4, 40] {
-                let options = gen_options(cull, scale);
-                let mut grid = TileGrid::new(&hm, &cm).unwrap();
-                assert_eq!(
-                    grid.brick_count(&options),
-                    grid.into_bricks(gen_options(cull, scale), 16, 16).len()
-                );
-                while grid.line_optimize(1) > 0 {}
-                assert_eq!(
-                    grid.brick_count(&options),
-                    grid.into_bricks(gen_options(cull, scale), 16, 16).len()
-                );
+                for (stud, snap) in [(false, false), (true, false), (false, true), (true, true)] {
+                    let options = || GenOptions {
+                        stud,
+                        snap,
+                        ..gen_options(cull, scale)
+                    };
+                    let mut grid = TileGrid::new(&hm, &cm).unwrap();
+                    let fresh = grid.brick_count(&options());
+                    assert_eq!(fresh, grid.into_bricks(options(), 16, 16).len());
+
+                    assert!(grid.quad_optimize_level(0) > 0);
+                    let squares = grid.brick_count(&options());
+                    assert!(squares < fresh);
+                    assert_eq!(squares, grid.into_bricks(options(), 16, 16).len());
+
+                    assert!(grid.line_optimize(1) > 0);
+                    let lines = grid.brick_count(&options());
+                    assert!(lines < squares);
+                    assert_eq!(lines, grid.into_bricks(options(), 16, 16).len());
+                }
             }
         }
     }
